@@ -1,4 +1,3 @@
-
 <div align="center">
 
 # 🚀 VisCo: Leveraging Large Language Models as Intrinsic Encoders for Visual Token Compression
@@ -11,11 +10,6 @@
   <a href="https://scholar.google.com/citations?user=kReWULQAAAAJ&hl=en&oi=ao">Bin Liu</a><sup>†</sup>,
   <a href="https://scholar.google.com/citations?user=7620QAMAAAAJ&hl=en&oi=ao">Nenghai Yu</a><sup>†</sup>
 </p>
-
-<!-- <p align="center">
-  <sup>1</sup>University A &nbsp;&nbsp;
-  <sup>2</sup>University B
-</p> -->
 
 <p align="center">
   <sup>*</sup>Equal contribution &nbsp;&nbsp;
@@ -32,11 +26,11 @@
   <a href="https://huggingface.co/YOUR_HF_MODEL">
     <img src="https://img.shields.io/badge/🤗%20Model-HuggingFace-yellow">
   </a>
-  <a href="https://github.com/YOUR_USERNAME/YOUR_REPO/blob/main/LICENSE">
+  <a href="https://github.com/Zyvpeng/VisCo/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-Apache--2.0-green">
   </a>
-  <a href="https://github.com/YOUR_USERNAME/YOUR_REPO">
-    <img src="https://img.shields.io/github/stars/YOUR_USERNAME/YOUR_REPO?style=social">
+  <a href="https://github.com/Zyvpeng/VisCo">
+    <img src="https://img.shields.io/github/stars/Zyvpeng/VisCo?style=social">
   </a>
 </p>
 
@@ -48,308 +42,186 @@
 
 </div>
 
----
-
-<!-- <p align="center">
-  <img src="assets/teaser.png" width="95%">
-</p> -->
-
 ## 🔥 Highlights
 
-- **Extreme visual token compression.** VisCo compresses hundreds of visual tokens into as few as **N tokens** while maintaining strong multimodal performance.
-- **Layer-wise visual memory.** Instead of directly discarding visual information, VisCo progressively aggregates visual representations into compact memory tokens.
-- **Efficient multi-turn inference.** The compressed visual memory can be reused during decoding, reducing redundant visual-token computation.
-- **Strong generalization.** VisCo supports multiple VLM backbones and performs consistently across general VQA, OCR and fine-grained visual understanding benchmarks.
-
-> **TL;DR:** VisCo converts long visual-token sequences into compact layer-wise memory, significantly reducing multimodal inference cost while retaining essential visual information.
-
----
+- **Intrinsic self-compression.** VisCo reuses the pretrained VLM itself as a parameter-sharing autoencoder instead of introducing a separate compression network.
+- **Lightweight adaptation.** Only memory tokens and encoder-side LoRA adapters are trained; the shared pretrained backbone is kept intact for decoding.
+- **Hierarchical KV passing.** Layer-wise key-value states associated with memory tokens are transferred from the encoder directly into the decoder KV cache.
+- **Extreme compression.** VisCo retains 85.3% of LLaVA-1.5-7B performance with one visual token and 91.4% of Qwen2-VL-2B performance with 18 tokens.
+- **Broad evaluation.** Experiments cover LLaVA-1.5-7B, Qwen2-VL-2B, and Qwen2-VL-7B on six multimodal benchmarks.
 
 ## 📰 News
 
-- **[2026-XX-XX]** Training and evaluation code released.
-- **[2026-XX-XX]** Model checkpoints released on Hugging Face.
-- **[2026-XX-XX]** VisCo was accepted by **ACM Multimedia 2026**.
-- **[2026-XX-XX]** Paper released on arXiv.
+- **[2026-07-12]** Code released.
+- **[2026-07-10]** VisCo accepted by ACM Multimedia 2026.
 
----
+## 📖 Abstract
 
-## 📖 Introduction
+Vision-language models (VLMs) process large numbers of visual tokens, resulting in substantial inference latency and memory overhead. This has motivated extensive research on visual token compression. While training-free strategies rely on heuristic metrics and suffer significant performance degradation under high compression ratios, many training-based methods introduce external compression modules that force the VLM backbone to adapt, incurring substantial retraining cost and compromising VLMs' priors. Effective visual token compression hinges on strong information encoding, a capability already present in pretrained VLMs but underutilized by existing approaches. Motivated by this, we propose VisCo, a training-efficient self-compression framework that reuses the pretrained VLM itself as an intrinsic compressor. VisCo is a parameter-sharing autoencoder that compresses visual information using a small set of memory tokens and transfers hierarchical information from encoding to decoding. Experiments show that VisCo surpasses prior methods across all evaluated compression ratios, with larger gains under more aggressive compression, and remains stable even in the extreme single-token setting. Moreover, when combined with the original visual tokens, the learned memory tokens can even improve the base model, suggesting that VisCo captures complementary representations beyond compression.
 
-Multimodal large language models usually represent an image using hundreds or even thousands of visual tokens.  
-Although these tokens provide detailed visual information, they also introduce substantial computational and memory overhead during language decoding.
-
-We introduce **VisCo**, a visual-token compression framework that:
-
-1. introduces a small number of learnable memory tokens into the vision encoder;
-2. progressively aggregates visual information into these memory tokens;
-3. stores layer-wise memory key-value representations;
-4. replaces the original visual-token sequence with compact memory prefixes during language decoding.
-
-As a result, VisCo substantially reduces the number of visual tokens processed by the language model while preserving strong visual understanding ability.
-
----
-
-## 🧠 Method
-
-<!-- <p align="center">
-  <img src="assets/method.png" width="95%">
-</p> -->
-
-VisCo consists of two main components:
-
-### 1. Visual Memory Aggregation
-
-A small set of memory tokens is inserted into the vision encoder.  
-These memory tokens interact with the original image tokens and progressively collect visual information across encoder layers.
-
-### 2. Layer-wise Memory Injection
-
-The memory representations from different encoder layers are converted into compact key-value prefixes and injected into the corresponding language-model layers.
-
-Compared with directly pruning visual tokens, VisCo preserves information through learnable aggregation and layer-wise visual memory.
-
----
+<p align="center">
+  <img src="assets/compare.png" width="100%" alt="Comparison of visual token compression paradigms">
+</p>
+<p align="center"><em>Comparison with attention-based pruning and external-module-based compression. VisCo reuses the VLM as an intrinsic encoder and transfers hierarchical memory through the KV cache.</em></p>
 
 ## 📊 Main Results
 
-### Performance under Different Token Budgets
+### LLaVA-1.5-7B
 
-| Method | Visual Tokens | Benchmark 1 | Benchmark 2 | Benchmark 3 | Average |
-|:--|--:|--:|--:|--:|--:|
-| Original VLM | 576 | 00.0 | 00.0 | 00.0 | 00.0 |
-| FastV | 64 | 00.0 | 00.0 | 00.0 | 00.0 |
-| VisionZip | 32 | 00.0 | 00.0 | 00.0 | 00.0 |
-| **VisCo** | **32** | **00.0** | **00.0** | **00.0** | **00.0** |
-| **VisCo** | **8** | **00.0** | **00.0** | **00.0** | **00.0** |
-| **VisCo** | **1** | **00.0** | **00.0** | **00.0** | **00.0** |
+Average is the mean percentage of performance retained relative to the original model.
 
-### Efficiency
+| Method | Tokens | GQA | MMB | MMB-CN | MME | POPE | MMVet | Average |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+| LLaVA-1.5-7B | 576 | 62.0 | 64.3 | 58.3 | 1510.7 | 85.9 | 31.1 | 100.0% |
+| FastV | 32 | 41.5 | 37.8 | 33.2 | 884.6 | 32.5 | 20.7 | 57.6% |
+| SparseVLM | 32 | 48.3 | 51.4 | 40.6 | 1046.7 | 67.9 | 18.6 | 72.6% |
+| PruMerge+ | 32 | 51.1 | 56.8 | 47.0 | 940.8 | 70.9 | 21.4 | 77.5% |
+| DivPrune | 32 | 54.9 | 57.6 | 49.1 | **1284.9** | 81.5 | 26.3 | 87.2% |
+| VisPruner | 32 | 52.2 | 58.4 | 52.7 | 1271.0 | 72.7 | **28.8** | 87.8% |
+| **VisCo** | **32** | **58.5** | **62.3** | **57.2** | 1152.9 | **81.9** | 27.9 | **91.8%** |
+| PruMerge+ | 1 | 26.4 | 13.7 | 13.7 | 568.9 | 40.4 | 12.5 | 35.4% |
+| VisPruner | 1 | 41.8 | 22.4 | 25.8 | 764.4 | 49.0 | 12.0 | 48.8% |
+| **VisCo** | **1** | **58.2** | **59.0** | **52.4** | **1191.2** | **78.2** | **20.7** | **85.3%** |
 
-| Method | Visual Tokens | TTFT | Peak Memory | Relative Performance |
-|:--|--:|--:|--:|--:|
-| Original VLM | 576 | 0.00 s | 0.0 GB | 100% |
-| Baseline | 64 | 0.00 s | 0.0 GB | 00.0% |
-| **VisCo** | **32** | **0.00 s** | **0.0 GB** | **00.0%** |
+### Qwen2-VL
 
-<!-- <p align="center">
-  <img src="assets/results.png" width="90%">
-</p> -->
+| Base model | Method | Tokens | GQA | MMB | MMB-CN | MME | POPE | MMVet | Average |
+|:--|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+| Qwen2-VL-2B | Origin | 144 | 59.8 | 67.3 | 61.8 | 1465.8 | 81.5 | 42.5 | 100.0% |
+| Qwen2-VL-2B | VisionZip | 36 | 53.2 | 64.3 | 56.7 | 1372.4 | 75.3 | 35.5 | 91.0% |
+| Qwen2-VL-2B | **VisCo** | **36** | **61.1** | 64.0 | **58.9** | 1368.3 | **82.9** | **35.6** | **95.2%** |
+| Qwen2-VL-2B | VisionZip | 18 | 48.5 | 55.2 | 41.6 | 1300.9 | 62.7 | 25.8 | 76.1% |
+| Qwen2-VL-2B | **VisCo** | **18** | **59.7** | **62.9** | **57.8** | **1358.0** | **82.4** | **28.9** | **91.4%** |
+| Qwen2-VL-7B | Origin | 144 | 64.8 | 76.1 | 71.6 | 1664.8 | 82.6 | 56.1 | 100.0% |
+| Qwen2-VL-7B | VisionZip | 36 | 58.3 | 72.4 | 63.4 | 1530.0 | 75.3 | 39.1 | 89.8% |
+| Qwen2-VL-7B | **VisCo** | **36** | **62.6** | **74.0** | **70.0** | **1551.0** | **83.3** | **40.4** | **94.6%** |
+| Qwen2-VL-7B | VisionZip | 18 | 55.3 | 66.4 | 58.3 | 1443.8 | 71.7 | 33.9 | 81.3% |
+| Qwen2-VL-7B | **VisCo** | **18** | **61.8** | **70.0** | **68.8** | **1496.5** | **81.7** | **39.2** | **90.4%** |
 
----
+<p align="center">
+  <img src="assets/case.png" width="100%" alt="Qualitative examples of VisCo under extreme compression">
+</p>
+<p align="center"><em>Qualitative results under aggressive compression. VisCo preserves perception and reasoning accuracy and produces detailed captions with a single memory token.</em></p>
 
 ## 🛠️ Installation
 
-### 1. Clone the Repository
-
 ```bash
-git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git
-cd YOUR_REPO
-```
+git clone https://github.com/Zyvpeng/VisCo.git
+cd VisCo
 
-### 2. Create the Environment
-
-```bash
 conda create -n visco python=3.10 -y
 conda activate visco
-```
-
-### 3. Install Dependencies
-
-```bash
 pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-For FlashAttention:
-
-```bash
+pip install torch transformers peft datasets safetensors qwen-vl-utils
 pip install flash-attn --no-build-isolation
 ```
 
-The code is tested with:
-
-```text
-Python      3.10
-PyTorch     2.x
-CUDA        12.x
-Transformers 4.x
-```
-
----
-
-## 🤗 Model Zoo
-
-| Backbone | Memory Tokens | Checkpoint | Config |
-|:--|--:|:--:|:--:|
-| LLaVA-1.5-7B | 32 | [Download](https://huggingface.co/YOUR_MODEL) | [Config](configs/llava_32.yaml) |
-| LLaVA-1.5-7B | 1 | [Download](https://huggingface.co/YOUR_MODEL) | [Config](configs/llava_1.yaml) |
-| Qwen2-VL-2B | 18 | [Download](https://huggingface.co/YOUR_MODEL) | [Config](configs/qwen2vl_18.yaml) |
-| Qwen2-VL-7B | 36 | [Download](https://huggingface.co/YOUR_MODEL) | [Config](configs/qwen2vl_36.yaml) |
-
----
+The current implementation additionally uses `torch`, `transformers`, `peft`, `datasets`, `safetensors`, `qwen-vl-utils`, and FlashAttention for LLaVA.
 
 ## ⚡ Quick Start
 
-### Run Inference
+The case examples read `/home/ypzheng/VLM_ICAE/data/case/data.json`. Each item must provide `image` and `question` fields. Run commands from the repository parent so that `VisCo` is importable.
+
+### Qwen2-VL case inference
 
 ```bash
-python inference.py \
-    --model-path YOUR_MODEL_PATH \
-    --image-path assets/example.jpg \
-    --prompt "Describe the image in detail." \
-    --num-memory-tokens 32
+cd /home/ypzheng
+conda activate mmicae2
+
+python -m VisCo.inference.case_qwen2 \
+  --model_name_or_path /home/ypzheng/Qwen2-VL-2B-Instruct \
+  --output_dir /path/to/qwen2_visco_checkpoint.pt \
+  --fixed_mem_size 18 \
+  --train false \
+  --per_device_train_batch_size 1
 ```
 
-Example output:
+### LLaVA-1.5 case inference
 
-```text
-The image shows ...
+```bash
+cd /home/ypzheng
+conda activate mmicae2
+
+python -m VisCo.inference.case_llava15 \
+  --model_name_or_path /home/ypzheng/llava15 \
+  --output_dir /path/to/llava_visco_checkpoint.pt \
+  --fixed_mem_size 32 \
+  --train false \
+  --per_device_train_batch_size 1
 ```
 
-### Python Usage
-
-```python
-from visco import load_model, VisCoProcessor
-
-model, tokenizer, image_processor = load_model(
-    model_path="YOUR_MODEL_PATH",
-    num_memory_tokens=32,
-)
-
-processor = VisCoProcessor(
-    tokenizer=tokenizer,
-    image_processor=image_processor,
-)
-
-response = model.generate_response(
-    image="assets/example.jpg",
-    prompt="Describe the image in detail.",
-)
-
-print(response)
-```
-
----
+`--output_dir` is used by the inference scripts as the checkpoint file path and is loaded with `torch.load`.
 
 ## 🚂 Training
 
-### Prepare Training Data
+Both training scripts fine-tune for one epoch on LLaVA-665K-style JSON data. Update the dataset path near the top of the selected script before launching. Qwen2-VL trains LoRA on `q_proj` and `v_proj`; LLaVA-1.5 trains LoRA on the attention `q/k/v/o` projections. Memory-token embeddings are learned jointly, while decoding reuses the shared backbone without the encoder LoRA adapters.
 
-Organize the training data as follows:
-
-```text
-data/
-├── images/
-│   ├── 000001.jpg
-│   ├── 000002.jpg
-│   └── ...
-└── annotations/
-    └── train.json
-```
-
-Each training sample should follow this format:
-
-```json
-{
-  "image": "images/000001.jpg",
-  "conversations": [
-    {
-      "from": "human",
-      "value": "<image>\nDescribe the image."
-    },
-    {
-      "from": "gpt",
-      "value": "The image shows ..."
-    }
-  ]
-}
-```
-
-### Start Training
+### Qwen2-VL-2B
 
 ```bash
-bash scripts/train_visco.sh
+cd /home/ypzheng
+torchrun --nproc_per_node=1 -m VisCo.train.train_qwen2 \
+  --model_name_or_path /home/ypzheng/Qwen2-VL-2B-Instruct \
+  --output_dir /path/to/output/qwen2_visco \
+  --fixed_mem_size 18
 ```
 
-Or:
+### LLaVA-1.5-7B
 
 ```bash
-torchrun \
-    --nproc_per_node=8 \
-    train.py \
-    --config configs/visco_llava.yaml \
-    --num-memory-tokens 32 \
-    --output-dir outputs/visco-32
+cd /home/ypzheng
+torchrun --nproc_per_node=8 -m VisCo.train.train_llava15 \
+  --model_name_or_path /home/ypzheng/llava15 \
+  --output_dir /path/to/output/llava_visco \
+  --fixed_mem_size 32
 ```
 
-Only the following parameters are updated by default:
-
-- visual memory tokens;
-- memory projection layers;
-- LoRA parameters.
-
-The vision encoder and language-model backbone remain frozen.
-
----
+Training uses the tokenization/mapping functions and data collators in `utils/preprocess.py`, then delegates optimization and checkpointing to `train_model` in the same module.
 
 ## 🧪 Evaluation
 
-### General Multimodal Benchmarks
+The released evaluation entry points cover MME for both backbones. They load the checkpoint passed through `--output_dir`, preprocess the benchmark with the matching backbone-specific mapping function, and report MME accuracy and accuracy+ scores.
 
 ```bash
-bash scripts/eval_general.sh \
-    checkpoints/visco-32
+# Qwen2-VL
+python -m VisCo.inference.mme_qwen2 \
+  --model_name_or_path /home/ypzheng/Qwen2-VL-2B-Instruct \
+  --output_dir /path/to/qwen2_visco_checkpoint.pt \
+  --fixed_mem_size 18 \
+  --train false
+
+# LLaVA-1.5
+python -m VisCo.inference.mme_llava15 \
+  --model_name_or_path /home/ypzheng/llava15 \
+  --output_dir /path/to/llava_visco_checkpoint.pt \
+  --fixed_mem_size 32 \
+  --train false
 ```
 
-### OCR and Fine-Grained Benchmarks
-
-```bash
-bash scripts/eval_ocr.sh \
-    checkpoints/visco-32
-```
-
-### Efficiency Benchmark
-
-```bash
-python benchmarks/profile_inference.py \
-    --model-path checkpoints/visco-32 \
-    --num-memory-tokens 32 \
-    --output-length 512
-```
-
-The evaluation results will be saved to:
-
-```text
-outputs/evaluation/
-├── benchmark_results.json
-├── latency_results.json
-└── memory_results.json
-```
-
----
+The paper evaluates GQA, MMBench, MMBench-CN, MME, POPE, and MMVet. Additional benchmark entry points will be added as they are cleaned for release.
 
 ## 📁 Repository Structure
 
 ```text
 VisCo/
-├── assets/                 # README figures and examples
-├── configs/                # Training and evaluation configurations
-├── data/                   # Data preparation scripts
-├── scripts/                # Training and evaluation shell scripts
-├── visco/
-│   ├── models/             # VisCo model implementation
-│   ├── memory/             # Memory-token modules
-│   ├── trainer/            # Training logic
-│   └── evaluation/         # Benchmark evaluation
-├── benchmarks/             # Latency and memory profiling
-├── inference.py            # Inference entry
-├── train.py                # Training entry
-├── requirements.txt
-└── README.md
+|-- model/
+|   |-- visco_llava.py       # VisCo_LLaVA: LoRA encoder and hierarchical KV-cache decoder
+|   `-- visco_qwen2.py       # VisCo_Qwen2: LoRA encoder and hierarchical KV-cache decoder
+|-- train/
+|   |-- train_llava15.py     # LLaVA-1.5 training entry point
+|   `-- train_qwen2.py       # Qwen2-VL training entry point
+|-- inference/
+|   |-- case_llava15.py      # Local case inference with LLaVA-1.5
+|   |-- case_qwen2.py        # Local case inference with Qwen2-VL
+|   |-- mme_llava15.py       # MME evaluation with LLaVA-1.5
+|   `-- mme_qwen2.py         # MME evaluation with Qwen2-VL
+|-- utils/
+|   |-- preprocess.py        # Dataset mapping, tokenization, collators, and training utilities
+|   |-- lora.py              # LoRA helper utilities
+|   `-- callbacks.py         # Trainer callbacks
+|-- __init__.py
+`-- README.md
 ```
-
----
 
 ## ✅ TODO
 
@@ -361,49 +233,19 @@ VisCo/
 - [ ] Support additional VLM backbones.
 - [ ] Release the project page.
 
----
-
 ## 📌 Citation
 
-If you find this project useful for your research, please consider giving us a star ⭐ and citing our paper:
+If you find this project useful, please cite:
 
 ```bibtex
-@inproceedings{yourname2026visco,
-  title     = {VisCo: Visual Token Compression for Efficient Multimodal Large Language Models},
-  author    = {Author One and Author Two and Author Three and Author Four},
-  booktitle = {Proceedings of the ACM International Conference on Multimedia},
+@inproceedings{zheng2026visco,
+  title     = {VisCo: Leveraging Large Language Models as Intrinsic Encoders for Visual Token Compression},
+  author    = {Zheng, Yupeng and Zou, Kai and Liu, Bin and Yu, Nenghai},
+  booktitle = {Proceedings of the 34th ACM International Conference on Multimedia},
   year      = {2026}
 }
 ```
 
----
-
 ## 🙏 Acknowledgements
 
-This project is built upon several excellent open-source projects, including:
-
-- [LLaVA](https://github.com/haotian-liu/LLaVA)
-- [Qwen2-VL](https://github.com/QwenLM/Qwen2-VL)
-- [Hugging Face Transformers](https://github.com/huggingface/transformers)
-- [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval)
-
-We sincerely thank the authors and contributors for their valuable work.
-
----
-
-## 📄 License
-
-This repository is released under the [Apache License 2.0](LICENSE).
-
-The model checkpoints may be subject to the licenses of their corresponding base models.
-
----
-
-## 📧 Contact
-
-For questions or discussions, please open a GitHub issue or contact:
-
-```text
-your-email@example.com
-```
-
+This project builds on [LLaVA](https://github.com/haotian-liu/LLaVA), [Qwen2-VL](https://github.com/QwenLM/Qwen2-VL), [Hugging Face Transformers](https://github.com/huggingface/transformers), and [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval).
