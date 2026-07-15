@@ -17,15 +17,15 @@
 </p>
 
 <p align="center">
-  <a href="https://arxiv.org/abs/YOUR_ARXIV_ID">
-    <img src="https://arxiv.org/abs/2607.12756">
+  <a href="https://arxiv.org/abs/2607.12756">
+    <img src="https://img.shields.io/badge/arXiv-YOUR_ARXIV_ID-b31b1b.svg">
   </a>
   <!-- <a href="https://your-project-page.github.io">
     <img src="https://img.shields.io/badge/Project-Page-blue">
   </a>
   <a href="https://huggingface.co/YOUR_HF_MODEL">
-    <img src="https://img.shields.io/badge/🤗%20Model-HuggingFace-yellow">
-  </a> -->
+    <img src="https://img.shields.io/badge/🤗%20Model-HuggingFace-yellow"> -->
+  </a>
   <a href="https://github.com/Zyvpeng/VisCo/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-Apache--2.0-green">
   </a>
