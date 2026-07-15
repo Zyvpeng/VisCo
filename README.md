@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://arxiv.org/abs/2607.12756">
-    <img src="https://img.shields.io/badge/arXiv-YOUR_ARXIV_ID-b31b1b.svg">
+    <img src="https://img.shields.io/badge/arXiv-2607.12756-b31b1b.svg">
   </a>
   <!-- <a href="https://your-project-page.github.io">
     <img src="https://img.shields.io/badge/Project-Page-blue">
